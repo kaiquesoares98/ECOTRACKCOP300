@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoTrack COP30 — CPTM/Metrô SP</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; }
+    body { font-family: 'Inter', sans-serif; background: #0a0f0a; color: #e8f5e9; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1a0d; }
+    ::-webkit-scrollbar-thumb { background: #234523; border-radius: 4px; }
+    input, select, button { font-family: 'Inter', sans-serif; }
+    input[type=range] { cursor: pointer; accent-color: #22c55e; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+    @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+ 
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+ 
+    // ── CORES ──────────────────────────────────────────────────────────────────
+    const C = {
+      green1:"#0d4a2e", green2:"#166534", green3:"#15803d", green4:"#16a34a",
+      green5:"#22c55e", green6:"#4ade80", green7:"#bbf7d0", green8:"#dcfce7",
+      teal2:"#0d9488", teal3:"#2dd4bf",
+      amber2:"#d97706", amber3:"#fbbf24",
+      blue2:"#1d4ed8", blue3:"#60a5fa",
+      bg:"#0a0f0a", bg2:"#0d1a0d", bg3:"#111d11", bg4:"#162316",
+      card:"#0f1a0f", border:"#1a2e1a", border2:"#234523",
+      text:"#e8f5e9", text2:"#a7c4a7", text3:"#6b926b",
+      red:"#ef4444", orange:"#f97316",
+    };
+ 
+    // ── DADOS ──────────────────────────────────────────────────────────────────
+    const initialKPIs = {
+      co2Reduzido: 847230, energiaEconomizada: 12450, passageiros: 4280000,
+      arvoresesEquivalentes: 38520, reducaoPoluicao: 73.4,
+      paineisSolares: 2847, aguaReaproveitada: 680000, estacoesSustentaveis: 38,
+    };
+ 
+    const melhoriasCadastradas = [
+      { id:1, nome:"Painéis Solares — Estação Luz", data:"2024-03-15", estacao:"Luz", impacto:"Alto", custo:2800000, beneficio:"Redução de 340 toneladas de CO₂/ano", status:"Concluído", tipo:"Energia Solar", icone:"☀️" },
+      { id:2, nome:"Captação de Água da Chuva — Brás", data:"2024-05-20", estacao:"Brás", impacto:"Médio", custo:450000, beneficio:"Economia de 280 mil litros/mês", status:"Concluído", tipo:"Água", icone:"💧" },
+      { id:3, nome:"Iluminação LED Total — Linha 3", data:"2024-07-01", estacao:"Todas — L3", impacto:"Alto", custo:1200000, beneficio:"Redução de 42% no consumo elétrico", status:"Em andamento", tipo:"Energia", icone:"💡" },
+      { id:4, nome:"Reciclagem Inteligente — 12 Estações", data:"2024-08-10", estacao:"Múltiplas", impacto:"Médio", custo:380000, beneficio:"95 ton/mês de resíduos reciclados", status:"Concluído", tipo:"Reciclagem", icone:"♻️" },
+      { id:5, nome:"Modernização Frota — Trens Elétricos", data:"2024-09-01", estacao:"Sistema", impacto:"Crítico", custo:180000000, beneficio:"Eliminação de 1.200 ton CO₂/ano", status:"Em andamento", tipo:"Frota", icone:"🚊" },
+      { id:6, nome:"Jardins Verticais — Paulista", data:"2024-10-12", estacao:"Paulista", impacto:"Baixo", custo:120000, beneficio:"Absorção adicional de CO₂ urbano", status:"Concluído", tipo:"Verde Urbano", icone:"🌿" },
+    ];
+ 
+    const estacoesData = [
+      { id:1, nome:"Luz", x:310, y:200, linha:3, eficiencia:94, co2:12400, melhorias:3 },
+      { id:2, nome:"Sé", x:330, y:240, linha:3, eficiencia:88, co2:18200, melhorias:1 },
+      { id:3, nome:"Paulista", x:270, y:160, linha:2, eficiencia:97, co2:8100, melhorias:2 },
+      { id:4, nome:"Brás", x:390, y:210, linha:3, eficiencia:82, co2:21000, melhorias:2 },
+      { id:5, nome:"Pinheiros", x:190, y:180, linha:2, eficiencia:90, co2:10300, melhorias:1 },
+      { id:6, nome:"Tatuapé", x:450, y:220, linha:3, eficiencia:76, co2:28000, melhorias:0 },
+      { id:7, nome:"V. Madalena", x:170, y:150, linha:2, eficiencia:95, co2:7200, melhorias:2 },
+      { id:8, nome:"Consolação", x:240, y:165, linha:2, eficiencia:91, co2:9800, melhorias:1 },
+      { id:9, nome:"Butantã", x:130, y:195, linha:5, eficiencia:87, co2:13400, melhorias:1 },
+      { id:10, nome:"Capão Red.", x:210, y:320, linha:5, eficiencia:79, co2:22000, melhorias:0 },
+      { id:11, nome:"Sto. André", x:480, y:290, linha:7, eficiencia:85, co2:15600, melhorias:1 },
+      { id:12, nome:"ABC", x:500, y:320, linha:7, eficiencia:83, co2:17200, melhorias:1 },
+    ];
+ 
+    const linhasMetro = [
+      { nome:"L1 Azul", pontos:[[310,200],[310,270],[310,340]], cor:"#3b82f6" },
+      { nome:"L2 Verde", pontos:[[130,195],[170,185],[190,180],[240,165],[270,160],[330,240]], cor:"#22c55e" },
+      { nome:"L3 Vermelha", pontos:[[170,210],[310,200],[330,240],[390,210],[450,220]], cor:"#ef4444" },
+      { nome:"L5 Lilás", pontos:[[130,195],[170,220],[210,260],[210,320]], cor:"#a855f7" },
+      { nome:"L7 Rubi", pontos:[[310,200],[390,240],[450,270],[480,290],[500,320]], cor:"#e11d48" },
+    ];
+ 
+    const historicoMensal = [
+      { mes:"Jan", co2:62000, energia:890, pass:3800000 },
+      { mes:"Fev", co2:71000, energia:980, pass:4100000 },
+      { mes:"Mar", co2:84000, energia:1120, pass:4300000 },
+      { mes:"Abr", co2:79000, energia:1050, pass:4150000 },
+      { mes:"Mai", co2:91000, energia:1280, pass:4400000 },
+      { mes:"Jun", co2:103000, energia:1390, pass:4600000 },
+      { mes:"Jul", co2:98000, energia:1340, pass:4520000 },
+      { mes:"Ago", co2:112000, energia:1480, pass:4750000 },
+    ];
+ 
+    // ── COMPONENTES BASE ───────────────────────────────────────────────────────
+    const GlowCard = ({ children, style={}, onClick }) => (
+      <div onClick={onClick} style={{
+        background:C.card, border:`1px solid ${C.border}`,
+        borderRadius:16, padding:"1.25rem",
+        transition:"all 0.3s", cursor:onClick?"pointer":"default",
+        position:"relative", overflow:"hidden", animation:"fadeIn 0.4s ease",
+        ...style,
+      }}
+        onMouseEnter={e=>{ if(onClick) e.currentTarget.style.borderColor=C.green4; }}
+        onMouseLeave={e=>{ if(onClick) e.currentTarget.style.borderColor=C.border; }}
+      >{children}</div>
+    );
+ 
+    const Badge = ({ label, color=C.green4 }) => (
+      <span style={{
+        display:"inline-block", padding:"3px 10px", borderRadius:20,
+        fontSize:11, fontWeight:600, letterSpacing:0.5,
+        background:`${color}22`, color, border:`1px solid ${color}44`,
+      }}>{label}</span>
+    );
+ 
+    const KPICard = ({ icon, label, value, unit, trend, color=C.green5 }) => (
+      <GlowCard style={{ textAlign:"center", minHeight:140 }}>
+        <div style={{ fontSize:32, marginBottom:8 }}>{icon}</div>
+        <div style={{ fontSize:26, fontWeight:700, color, fontFamily:"monospace", letterSpacing:-1 }}>
+          {typeof value==="number" ? value.toLocaleString("pt-BR") : value}
+          <span style={{ fontSize:12, fontWeight:400, color:C.text3, marginLeft:4 }}>{unit}</span>
+        </div>
+        <div style={{ fontSize:11, color:C.text2, marginTop:6, textTransform:"uppercase", letterSpacing:1 }}>{label}</div>
+        {trend && <div style={{ fontSize:10, color:C.green5, marginTop:4 }}>▲ {trend}</div>}
+      </GlowCard>
+    );
+ 
+    const MiniBarChart = ({ data, color=C.green5, height=120, valueKey, labelKey="mes" }) => {
+      const max = Math.max(...data.map(d=>d[valueKey]));
+      return (
+        <div style={{ display:"flex", alignItems:"flex-end", gap:5, height, paddingTop:10 }}>
+          {data.map((d,i)=>{
+            const h = (d[valueKey]/max)*(height-30);
+            return (
+              <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:4 }}>
+                <div style={{ width:"100%", background:`${color}22`, borderRadius:"4px 4px 0 0",
+                  height:h, borderBottom:`2px solid ${color}`, position:"relative", overflow:"hidden" }}>
+                  <div style={{ position:"absolute", bottom:0, left:0, right:0,
+                    height:"40%", background:`linear-gradient(0deg,${color}44,transparent)` }} />
+                </div>
+                <span style={{ fontSize:9, color:C.text3 }}>{d[labelKey]}</span>
+              </div>
+            );
+          })}
+        </div>
+      );
+    };
+ 
+    // ── LOGIN ──────────────────────────────────────────────────────────────────
+    const LoginScreen = ({ onLogin }) => {
+      const [user, setUser] = useState("");
+      const [pass, setPass] = useState("");
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState("");
+      const particles = Array.from({length:25},(_,i)=>({
+        x:Math.random()*100, y:Math.random()*100,
+        size:Math.random()*3+1, speed:Math.random()*2+0.5,
+        opacity:Math.random()*0.35+0.1,
+      }));
+ 
+      const handleLogin = () => {
+        if(!user||!pass){ setError("Preencha todos os campos."); return; }
+        setLoading(true); setError("");
+        setTimeout(()=>{
+          if((user==="admin"&&pass==="cop30")||(user==="demo"&&pass==="demo")){
+            onLogin(user);
+          } else {
+            setError("Inválido. Use admin / cop30");
+            setLoading(false);
+          }
+        }, 1600);
+      };
+ 
+      return (
+        <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center",
+          justifyContent:"center", position:"relative", overflow:"hidden" }}>
+          {particles.map((p,i)=>(
+            <div key={i} style={{ position:"absolute", left:`${p.x}%`, top:`${p.y}%`,
+              width:p.size, height:p.size, borderRadius:"50%", background:C.green5,
+              opacity:p.opacity, animation:`float ${p.speed+2}s ease-in-out infinite`,
+              animationDelay:`${i*0.15}s` }} />
+          ))}
+          <div style={{ position:"absolute", inset:0, opacity:0.03,
+            backgroundImage:`linear-gradient(${C.green5} 1px,transparent 1px),linear-gradient(90deg,${C.green5} 1px,transparent 1px)`,
+            backgroundSize:"40px 40px" }} />
+ 
+          <div style={{ position:"relative", zIndex:10, width:"100%", maxWidth:420, padding:24 }}>
+            <div style={{ textAlign:"center", marginBottom:40 }}>
+              <div style={{ width:72, height:72, borderRadius:20,
+                background:`linear-gradient(135deg,${C.green3},${C.teal2})`,
+                display:"flex", alignItems:"center", justifyContent:"center",
+                margin:"0 auto 16px", fontSize:36, boxShadow:`0 0 40px ${C.green4}44` }}>🌿</div>
+              <div style={{ fontSize:28, fontWeight:800, color:C.text, letterSpacing:-0.5 }}>
+                Eco<span style={{ color:C.green5 }}>Track</span>
+              </div>
+              <div style={{ fontSize:11, color:C.text3, letterSpacing:3, textTransform:"uppercase", marginTop:4 }}>
+                COP30 · CPTM/Metrô SP
+              </div>
+            </div>
+ 
+            <div style={{ background:C.card, border:`1px solid ${C.border}`,
+              borderRadius:20, padding:32, boxShadow:"0 24px 48px rgba(0,0,0,0.5)" }}>
+              <div style={{ fontSize:13, color:C.text2, marginBottom:24, textAlign:"center" }}>
+                Sistema Inteligente de Sustentabilidade
+              </div>
+              {[
+                {label:"Usuário", val:user, set:setUser, type:"text", ph:"admin"},
+                {label:"Senha", val:pass, set:setPass, type:"password", ph:"••••••"},
+              ].map((f,i)=>(
+                <div key={i} style={{ marginBottom:i===0?16:20 }}>
+                  <label style={{ fontSize:11, color:C.text3, textTransform:"uppercase",
+                    letterSpacing:1, display:"block", marginBottom:8 }}>{f.label}</label>
+                  <input type={f.type} value={f.val}
+                    onChange={e=>f.set(e.target.value)}
+                    onKeyDown={e=>e.key==="Enter"&&handleLogin()}
+                    placeholder={f.ph}
+                    style={{ width:"100%", padding:"11px 14px", borderRadius:10,
+                      background:C.bg3, border:`1px solid ${C.border2}`,
+                      color:C.text, fontSize:14, outline:"none" }} />
+                </div>
+              ))}
+              {error && <div style={{ color:C.red, fontSize:12, marginBottom:16, textAlign:"center",
+                background:`${C.red}11`, padding:"8px 12px", borderRadius:8 }}>{error}</div>}
+              <button onClick={handleLogin} disabled={loading} style={{
+                width:"100%", padding:"13px", borderRadius:12,
+                background:loading?C.green2:`linear-gradient(135deg,${C.green3},${C.green4})`,
+                border:"none", color:"#fff", fontSize:14, fontWeight:600,
+                cursor:loading?"not-allowed":"pointer", letterSpacing:0.5 }}>
+                {loading?"⟳ Autenticando...":"Entrar no Sistema"}
+              </button>
+              <div style={{ fontSize:11, color:C.text3, textAlign:"center", marginTop:16 }}>
+                Use <code style={{color:C.green5}}>admin</code> / <code style={{color:C.green5}}>cop30</code>
+              </div>
+            </div>
+            <div style={{ textAlign:"center", marginTop:20, fontSize:10, color:C.text3 }}>
+              © 2025 EcoTrack COP30 · CPTM/Metrô São Paulo · v3.1.0
+            </div>
+          </div>
+        </div>
+      );
+    };
+ 
+    // ── SIDEBAR ────────────────────────────────────────────────────────────────
+    const Sidebar = ({ active, setActive, user, onLogout }) => {
+      const items = [
+        {id:"dashboard",icon:"📊",label:"Dashboard"},
+        {id:"melhorias",icon:"♻️",label:"Melhorias"},
+        {id:"mapa",icon:"🗺️",label:"Mapa"},
+        {id:"simulador",icon:"🔬",label:"Simulador"},
+        {id:"relatorio",icon:"📄",label:"Relatório"},
+        {id:"ia",icon:"🤖",label:"IA Ambiental"},
+      ];
+      return (
+        <div style={{ width:220, minHeight:"100vh", background:C.bg2,
+          borderRight:`1px solid ${C.border}`, display:"flex",
+          flexDirection:"column", padding:"24px 16px", flexShrink:0 }}>
+          <div style={{ marginBottom:32, paddingLeft:4 }}>
+            <div style={{ fontSize:20, fontWeight:800, color:C.text }}>
+              🌿 <span style={{color:C.green5}}>Eco</span>Track
+            </div>
+            <div style={{ fontSize:9, color:C.text3, letterSpacing:2, textTransform:"uppercase", marginTop:2 }}>
+              COP30 · CPTM/Metrô
+            </div>
+          </div>
+ 
+          <div style={{ display:"flex", alignItems:"center", gap:8,
+            background:`${C.green5}11`, border:`1px solid ${C.green5}33`,
+            borderRadius:10, padding:"8px 12px", marginBottom:28 }}>
+            <div style={{ width:8, height:8, borderRadius:"50%", background:C.green5,
+              boxShadow:`0 0 8px ${C.green5}`, animation:"pulse 2s infinite" }} />
+            <span style={{ fontSize:11, color:C.green6 }}>Sistema Ativo</span>
+          </div>
+ 
+          <nav style={{ flex:1 }}>
+            {items.map(item=>(
+              <button key={item.id} onClick={()=>setActive(item.id)} style={{
+                width:"100%", display:"flex", alignItems:"center", gap:12,
+                padding:"10px 12px", borderRadius:10, marginBottom:4,
+                background:active===item.id?`${C.green5}22`:"transparent",
+                border:active===item.id?`1px solid ${C.green5}44`:"1px solid transparent",
+                color:active===item.id?C.green5:C.text2,
+                cursor:"pointer", fontSize:13, fontWeight:active===item.id?600:400,
+                transition:"all 0.2s", textAlign:"left" }}>
+                <span style={{fontSize:16}}>{item.icon}</span>
+                {item.label}
+                {active===item.id&&<span style={{marginLeft:"auto",fontSize:10}}>●</span>}
+              </button>
+            ))}
+          </nav>
+ 
+          <div style={{ borderTop:`1px solid ${C.border}`, paddingTop:16, marginTop:16 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:12 }}>
+              <div style={{ width:32, height:32, borderRadius:"50%",
+                background:`${C.green3}44`, border:`1px solid ${C.green5}44`,
+                display:"flex", alignItems:"center", justifyContent:"center",
+                fontSize:14, color:C.green5 }}>{user.charAt(0).toUpperCase()}</div>
+              <div>
+                <div style={{ fontSize:12, color:C.text, fontWeight:600 }}>{user}</div>
+                <div style={{ fontSize:10, color:C.text3 }}>Operador Ambiental</div>
+              </div>
+            </div>
+            <button onClick={onLogout} style={{ width:"100%", padding:"8px", borderRadius:8,
+              background:"transparent", border:`1px solid ${C.border2}`,
+              color:C.text3, cursor:"pointer", fontSize:11 }}>⬅ Sair</button>
+          </div>
+        </div>
+      );
+    };
+ 
+    // ── DASHBOARD ──────────────────────────────────────────────────────────────
+    const DashboardTab = () => {
+      const [kpis, setKpis] = useState(initialKPIs);
+      const [tick, setTick] = useState(0);
+      useEffect(()=>{
+        const iv = setInterval(()=>{
+          setTick(t=>t+1);
+          setKpis(prev=>({
+            ...prev,
+            co2Reduzido: prev.co2Reduzido + Math.floor(Math.random()*40+10),
+            passageiros: prev.passageiros + Math.floor(Math.random()*30),
+            energiaEconomizada: Math.round((prev.energiaEconomizada+Math.random()*0.5)*10)/10,
+          }));
+        },3000);
+        return ()=>clearInterval(iv);
+      },[]);
+ 
+      const kpiCards = [
+        {icon:"🌱",label:"CO₂ Reduzido",value:kpis.co2Reduzido,unit:"kg",trend:"+1.2% esta semana",color:C.green5},
+        {icon:"⚡",label:"Energia Economizada",value:kpis.energiaEconomizada,unit:"MWh",trend:"+8% este mês",color:C.amber3},
+        {icon:"🚊",label:"Passageiros/Mês",value:kpis.passageiros,unit:"",trend:"+4.1% vs ano ant.",color:C.blue3},
+        {icon:"🌳",label:"Árvores Equiv.",value:kpis.arvoresesEquivalentes,unit:"un",trend:"via CO₂",color:C.teal3},
+        {icon:"☀️",label:"Painéis Solares",value:kpis.paineisSolares,unit:"m²",trend:"+320 este ano",color:C.amber2},
+        {icon:"💧",label:"Água Reaprov.",value:kpis.aguaReaproveitada,unit:"L/mês",trend:"12 estações",color:C.blue3},
+        {icon:"🏙️",label:"Estações Sust.",value:kpis.estacoesSustentaveis,unit:"",trend:"de 78 totais",color:C.teal3},
+        {icon:"📉",label:"Redução Poluição",value:`${kpis.reducaoPoluicao}%`,unit:"",trend:"Meta COP30: 80%",color:C.green6},
+      ];
+ 
+      return (
+        <div>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:28 }}>
+            <div>
+              <h2 style={{ fontSize:22, fontWeight:700, color:C.text, margin:0 }}>Dashboard Ambiental</h2>
+              <p style={{ fontSize:13, color:C.text3, margin:"4px 0 0" }}>
+                Monitoramento em tempo real · Atualizado {tick*3}s atrás
+              </p>
+            </div>
+            <Badge label="🔴 AO VIVO" color={C.green5} />
+          </div>
+ 
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))", gap:12, marginBottom:28 }}>
+            {kpiCards.map((k,i)=><KPICard key={i} {...k} />)}
+          </div>
+ 
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:24 }}>
+            <GlowCard>
+              <div style={{ fontSize:13, fontWeight:600, color:C.text, marginBottom:16 }}>
+                🚗 Carros vs 🚊 Transporte Público
+              </div>
+              {[
+                {label:"Emissão CO₂/km", carro:"120g", metro:"3g", pct:97.5},
+                {label:"Capacidade da via", carro:"1 passag.", metro:"1.200 passag.", pct:99.9},
+                {label:"Consumo energético", carro:"8L/100km", metro:"0.3kWh/km", pct:96},
+                {label:"Emissão de ruído", carro:"Alto", metro:"Baixo", pct:70},
+              ].map((r,i)=>(
+                <div key={i} style={{ marginBottom:14 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, marginBottom:5 }}>
+                    <span style={{color:C.text2}}>{r.label}</span>
+                    <span>
+                      <span style={{color:C.red}}>{r.carro}</span>
+                      <span style={{color:C.text3}}> → </span>
+                      <span style={{color:C.green5}}>{r.metro}</span>
+                    </span>
+                  </div>
+                  <div style={{ height:5, background:C.bg4, borderRadius:10, overflow:"hidden" }}>
+                    <div style={{ height:"100%", width:`${r.pct}%`,
+                      background:`linear-gradient(90deg,${C.red},${C.green5})`, borderRadius:10 }} />
+                  </div>
+                </div>
+              ))}
+            </GlowCard>
+            <GlowCard>
+              <div style={{ fontSize:13, fontWeight:600, color:C.text, marginBottom:16 }}>
+                📈 CO₂ Reduzido por Mês (ton)
+              </div>
+              <MiniBarChart data={historicoMensal} valueKey="co2" color={C.green5} height={160} />
+            </GlowCard>
+          </div>
+ 
+          <GlowCard>
+            <div style={{ fontSize:13, fontWeight:600, color:C.text, marginBottom:16 }}>
+              🎯 Progresso das Metas COP30
+            </div>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))", gap:16 }}>
+              {[
+                {label:"Redução de CO₂", valor:73.4, cor:C.green5},
+                {label:"Energia Renovável", valor:58, cor:C.amber3},
+                {label:"Estações Sustentáveis", valor:48.7, cor:C.teal3},
+                {label:"Reciclagem de Resíduos", valor:82.1, cor:C.blue3},
+              ].map((m,i)=>(
+                <div key={i}>
+                  <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, marginBottom:8 }}>
+                    <span style={{color:C.text2}}>{m.label}</span>
+                    <span style={{color:m.cor,fontWeight:700}}>{m.valor}%</span>
+                  </div>
+                  <div style={{ height:8, background:C.bg4, borderRadius:10, overflow:"hidden" }}>
+                    <div style={{ height:"100%", width:`${m.valor}%`, background:m.cor,
+                      borderRadius:10, boxShadow:`0 0 8px ${m.cor}66` }} />
+                  </div>
+                  <div style={{ fontSize:10, color:C.text3, marginTop:4 }}>
+                    Meta: 100% · Faltam {(100-m.valor).toFixed(1)}%
+                  </div>
+                </div>
+              ))}
+            </div>
+          </GlowCard>
+        </div>
+      );
+    };
+ 
+    // ── MELHORIAS ──────────────────────────────────────────────────────────────
+    const MelhoriasTab = () => {
+      const [melhorias, setMelhorias] = useState(melhoriasCadastradas);
+      const [form, setForm] = useState({nome:"",data:"",estacao:"",impacto:"Médio",custo:"",beneficio:"",tipo:"Energia Solar"});
+      const [showForm, setShowForm] = useState(false);
+      const [filtro, setFiltro] = useState("Todos");
+ 
+      const statusColor = {"Concluído":C.green5,"Em andamento":C.amber3,"Planejado":C.blue3};
+      const impactoColor = {"Crítico":C.red,"Alto":C.orange,"Médio":C.amber3,"Baixo":C.green5};
+      const filtradas = filtro==="Todos" ? melhorias : melhorias.filter(m=>m.status===filtro);
+ 
+      const handleAdd = () => {
+        if(!form.nome||!form.estacao) return;
+        setMelhorias(prev=>[{...form,id:Date.now(),status:"Planejado",icone:"✨",custo:Number(form.custo)||0},...prev]);
+        setForm({nome:"",data:"",estacao:"",impacto:"Médio",custo:"",beneficio:"",tipo:"Energia Solar"});
+        setShowForm(false);
+      };
+ 
+      return (
+        <div>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:24 }}>
+            <div>
+              <h2 style={{ fontSize:22, fontWeight:700, color:C.text, margin:0 }}>Melhorias Sustentáveis</h2>
+              <p style={{ fontSize:13, color:C.text3, margin:"4px 0 0" }}>{melhorias.length} ações cadastradas</p>
+            </div>
+            <button onClick={()=>setShowForm(!showForm)} style={{
+              padding:"10px 18px", borderRadius:10,
+              background:`linear-gradient(135deg,${C.green3},${C.green4})`,
+              border:"none", color:"#fff", fontSize:13, fontWeight:600, cursor:"pointer" }}>
+              + Nova Melhoria
+            </button>
+          </div>
+ 
+          {showForm && (
+            <GlowCard style={{ marginBottom:20, borderColor:C.green5+"44" }}>
+              <div style={{ fontSize:14, fontWeight:600, color:C.green5, marginBottom:16 }}>
+                ➕ Cadastrar Nova Melhoria
+              </div>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+                {[
+                  {key:"nome",label:"Nome da Ação",ph:"Ex: Painéis Solares..."},
+                  {key:"estacao",label:"Estação",ph:"Ex: Luz, Sé, Paulista"},
+                  {key:"data",label:"Data",type:"date"},
+                  {key:"custo",label:"Custo (R$)",type:"number",ph:"Ex: 500000"},
+                  {key:"beneficio",label:"Benefício Ambiental",ph:"Descreva o impacto..."},
+                ].map(f=>(
+                  <div key={f.key}>
+                    <label style={{ fontSize:11, color:C.text3, textTransform:"uppercase",
+                      letterSpacing:1, display:"block", marginBottom:6 }}>{f.label}</label>
+                    <input type={f.type||"text"} value={form[f.key]}
+                      onChange={e=>setForm(prev=>({...prev,[f.key]:e.target.value}))}
+                      placeholder={f.ph}
+                      style={{ width:"100%", padding:"9px 12px", borderRadius:8,
+                        background:C.bg3, border:`1px solid ${C.border2}`,
+                        color:C.text, fontSize:13, outline:"none" }} />
+                  </div>
+                ))}
+                <div>
+                  <label style={{ fontSize:11, color:C.text3, textTransform:"uppercase",
+                    letterSpacing:1, display:"block", marginBottom:6 }}>Impacto</label>
+                  <select value={form.impacto}
+                    onChange={e=>setForm(prev=>({...prev,impacto:e.target.value}))}
+                    style={{ width:"100%", padding:"9px 12px", borderRadius:8,
+                      background:C.bg3, border:`1px solid ${C.border2}`, color:C.text, fontSize:13, outline:"none" }}>
+                    {["Crítico","Alto","Médio","Baixo"].map(v=><option key={v}>{v}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div style={{ display:"flex", gap:10, marginTop:16 }}>
+                <button onClick={handleAdd} style={{ padding:"10px 20px", borderRadius:8,
+                  background:C.green4, border:"none", color:"#fff", fontSize:13, fontWeight:600, cursor:"pointer" }}>
+                  Salvar
+                </button>
+                <button onClick={()=>setShowForm(false)} style={{ padding:"10px 20px", borderRadius:8,
+                  background:"transparent", border:`1px solid ${C.border2}`, color:C.text2, fontSize:13, cursor:"pointer" }}>
+                  Cancelar
+                </button>
+              </div>
+            </GlowCard>
+          )}
+ 
+          <div style={{ display:"flex", gap:8, marginBottom:20 }}>
+            {["Todos","Concluído","Em andamento","Planejado"].map(f=>(
+              <button key={f} onClick={()=>setFiltro(f)} style={{
+                padding:"6px 14px", borderRadius:20, fontSize:12, cursor:"pointer",
+                background:filtro===f?`${C.green5}22`:"transparent",
+                border:`1px solid ${filtro===f?C.green5:C.border2}`,
+                color:filtro===f?C.green5:C.text2 }}>{f}</button>
+            ))}
+          </div>
+ 
+          <div style={{ display:"grid", gap:12 }}>
+            {filtradas.map(m=>(
+              <GlowCard key={m.id} style={{ display:"grid", gridTemplateColumns:"auto 1fr auto", gap:16, alignItems:"start" }}>
+                <div style={{ width:48, height:48, borderRadius:12, background:`${C.green5}15`,
+                  border:`1px solid ${C.green5}33`, display:"flex", alignItems:"center",
+                  justifyContent:"center", fontSize:22 }}>{m.icone}</div>
+                <div>
+                  <div style={{ fontSize:14, fontWeight:600, color:C.text, marginBottom:6 }}>{m.nome}</div>
+                  <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:8 }}>
+                    <Badge label={m.estacao} color={C.blue3} />
+                    <Badge label={m.tipo} color={C.teal3} />
+                    <Badge label={`Impacto: ${m.impacto}`} color={impactoColor[m.impacto]||C.text3} />
+                  </div>
+                  <div style={{ fontSize:12, color:C.text3 }}>{m.beneficio}</div>
+                  {m.custo>0 && <div style={{ fontSize:11, color:C.text3, marginTop:4 }}>
+                    💰 R$ {Number(m.custo).toLocaleString("pt-BR")}
+                  </div>}
+                </div>
+                <div style={{ textAlign:"right" }}>
+                  <Badge label={m.status} color={statusColor[m.status]||C.text3} />
+                  <div style={{ fontSize:10, color:C.text3, marginTop:8 }}>
+                    {m.data ? new Date(m.data+"T12:00").toLocaleDateString("pt-BR") : "—"}
+                  </div>
+                </div>
+              </GlowCard>
+            ))}
+          </div>
+        </div>
+      );
+    };
+ 
+    // ── MAPA ───────────────────────────────────────────────────────────────────
+    const MapaTab = () => {
+      const [selected, setSelected] = useState(null);
+      const efCor = ef => ef>=90?C.green5:ef>=80?C.amber3:C.orange;
+ 
+      return (
+        <div>
+          <div style={{ marginBottom:24 }}>
+            <h2 style={{ fontSize:22, fontWeight:700, color:C.text, margin:0 }}>Mapa das Estações</h2>
+            <p style={{ fontSize:13, color:C.text3, margin:"4px 0 0" }}>
+              Clique em uma estação para ver indicadores ambientais
+            </p>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 300px", gap:16 }}>
+            <GlowCard style={{ padding:0, overflow:"hidden" }}>
+              <div style={{ padding:"12px 16px 8px", borderBottom:`1px solid ${C.border}`,
+                display:"flex", gap:16, flexWrap:"wrap" }}>
+                {[
+                  {label:"Alta eficiência (≥90%)", cor:C.green5},
+                  {label:"Média (80-89%)", cor:C.amber3},
+                  {label:"Atenção (<80%)", cor:C.orange},
+                ].map((l,i)=>(
+                  <div key={i} style={{ display:"flex", alignItems:"center", gap:6, fontSize:11, color:C.text2 }}>
+                    <div style={{ width:10, height:10, borderRadius:"50%", background:l.cor }} />
+                    {l.label}
+                  </div>
+                ))}
+              </div>
+              <svg viewBox="0 50 640 340" width="100%" style={{ display:"block", background:C.bg3 }}>
+                <defs>
+                  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke={C.border} strokeWidth="0.5" />
+                  </pattern>
+                </defs>
+                <rect width="640" height="400" fill="url(#grid)" />
+                {linhasMetro.map((l,li)=>(
+                  <polyline key={li} points={l.pontos.map(p=>p.join(",")).join(" ")}
+                    fill="none" stroke={l.cor} strokeWidth="3" strokeOpacity="0.7" />
+                ))}
+                {estacoesData.map(est=>{
+                  const cor = efCor(est.eficiencia);
+                  const isSel = selected?.id===est.id;
+                  return (
+                    <g key={est.id} onClick={()=>setSelected(est)} style={{cursor:"pointer"}}>
+                      {isSel && (
+                        <circle cx={est.x} cy={est.y} r="18" fill={cor} fillOpacity="0.2"
+                          stroke={cor} strokeWidth="1" strokeDasharray="3 2">
+                          <animateTransform attributeName="transform" type="rotate"
+                            from={`0 ${est.x} ${est.y}`} to={`360 ${est.x} ${est.y}`}
+                            dur="4s" repeatCount="indefinite" />
+                        </circle>
+                      )}
+                      <circle cx={est.x} cy={est.y} r={isSel?10:7}
+                        fill={cor} fillOpacity={isSel?1:0.85}
+                        stroke={C.bg} strokeWidth="2" />
+                      {est.melhorias>0 && (
+                        <circle cx={est.x+6} cy={est.y-6} r="5" fill={C.green4} stroke={C.bg} strokeWidth="1" />
+                      )}
+                      <text x={est.x} y={est.y+20} textAnchor="middle"
+                        fill={C.text2} fontSize="9" fontFamily="monospace">{est.nome}</text>
+                    </g>
+                  );
+                })}
+                <text x="20" y="75" fill={C.text3} fontSize="10" fontFamily="monospace">
+                  CPTM/Metrô São Paulo — EcoTrack COP30
+                </text>
+              </svg>
+            </GlowCard>
+ 
+            <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+              {selected ? (
+                <GlowCard>
+                  <div style={{ fontSize:16, fontWeight:700, color:C.text, marginBottom:4 }}>
+                    🚉 {selected.nome}
+                  </div>
+                  <Badge label={`Linha ${selected.linha}`} color={C.blue3} />
+                  <div style={{ marginTop:16 }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, marginBottom:6 }}>
+                      <span style={{color:C.text2}}>Eficiência Energética</span>
+                      <span style={{color:efCor(selected.eficiencia),fontWeight:700}}>{selected.eficiencia}%</span>
+                    </div>
+                    <div style={{ height:8, background:C.bg4, borderRadius:10, overflow:"hidden" }}>
+                      <div style={{ height:"100%", width:`${selected.eficiencia}%`,
+                        background:efCor(selected.eficiencia), borderRadius:10 }} />
+                    </div>
+                  </div>
+                  <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginTop:12 }}>
+                    {[
+                      {label:"CO₂ evitado", value:`${(selected.co2/1000).toFixed(1)}t`, icon:"🌱"},
+                      {label:"Melhorias", value:selected.melhorias, icon:"♻️"},
+                    ].map((s,i)=>(
+                      <div key={i} style={{ background:C.bg3, borderRadius:10,
+                        padding:"10px 12px", border:`1px solid ${C.border}` }}>
+                        <div style={{fontSize:18}}>{s.icon}</div>
+                        <div style={{fontSize:16,fontWeight:700,color:C.text,marginTop:4}}>{s.value}</div>
+                        <div style={{fontSize:10,color:C.text3}}>{s.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ marginTop:12, padding:"10px 12px", background:C.bg3,
+                    borderRadius:10, border:`1px solid ${C.green5}22` }}>
+                    <div style={{ fontSize:11, color:C.text3, marginBottom:4 }}>Status</div>
+                    <div style={{ fontSize:12, fontWeight:600,
+                      color:selected.eficiencia>=90?C.green5:selected.eficiencia>=80?C.amber3:C.orange }}>
+                      {selected.eficiencia>=90?"✅ Estação Verde Certificada":
+                       selected.eficiencia>=80?"🟡 Em processo de certificação":
+                       "🔴 Necessita intervenção"}
+                    </div>
+                  </div>
+                </GlowCard>
+              ) : (
+                <GlowCard style={{ textAlign:"center", padding:32 }}>
+                  <div style={{fontSize:32,marginBottom:12}}>🗺️</div>
+                  <div style={{fontSize:13,color:C.text2}}>Clique em uma estação para ver seus indicadores</div>
+                </GlowCard>
+              )}
+              <GlowCard>
+                <div style={{ fontSize:12, fontWeight:600, color:C.text, marginBottom:12 }}>
+                  🏆 Top Estações Sustentáveis
+                </div>
+                {[...estacoesData].sort((a,b)=>b.eficiencia-a.eficiencia).slice(0,5).map((e,i)=>(
+                  <div key={e.id} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
+                    <span style={{fontSize:12,color:C.text3,width:16,fontWeight:700}}>#{i+1}</span>
+                    <span style={{flex:1,fontSize:12,color:C.text2}}>{e.nome}</span>
+                    <span style={{fontSize:12,color:efCor(e.eficiencia),fontWeight:700}}>{e.eficiencia}%</span>
+                  </div>
+                ))}
+              </GlowCard>
+            </div>
+          </div>
+        </div>
+      );
+    };
+ 
+    // ── SIMULADOR ──────────────────────────────────────────────────────────────
+    const SimuladorTab = () => {
+      const [passageiros, setPassageiros] = useState(100000);
+      const [distancia, setDistancia] = useState(20);
+      const [periodo, setPeriodo] = useState(12);
+ 
+      const totalKm = passageiros*distancia*periodo;
+      const co2Carros = totalKm*0.12;
+      const co2Metro = totalKm*0.003;
+      const co2Eco = co2Carros-co2Metro;
+      const comb = totalKm*0.085;
+      const arvores = co2Eco/21.8;
+      const carros = passageiros/1.3;
+      const economia = comb*5.9;
+ 
+      const results = [
+        {icon:"🌱",label:"CO₂ Economizado",value:`${(co2Eco/1000).toFixed(0)} ton`,color:C.green5,desc:`vs ${(co2Carros/1000).toFixed(0)} ton por carros`},
+        {icon:"🚗",label:"Carros Retirados",value:Math.round(carros).toLocaleString("pt-BR"),color:C.teal3,desc:"equivalentes"},
+        {icon:"⛽",label:"Combustível Poupado",value:`${(comb/1000).toFixed(0)} kL`,color:C.amber3,desc:`R$ ${(economia/1e6).toFixed(1)}M economizados`},
+        {icon:"🌳",label:"Árvores Equiv.",value:Math.round(arvores).toLocaleString("pt-BR"),color:C.green6,desc:"em absorção CO₂"},
+        {icon:"🏙️",label:"Redução Poluição",value:"97.5%",color:C.blue3,desc:"vs automóveis"},
+        {icon:"💰",label:"Economia Financeira",value:`R$ ${(economia/1e6).toFixed(1)}M`,color:C.amber2,desc:"poupados pela sociedade"},
+      ];
+ 
+      return (
+        <div>
+          <div style={{ marginBottom:24 }}>
+            <h2 style={{ fontSize:22, fontWeight:700, color:C.text, margin:0 }}>Simulador de Impacto</h2>
+            <p style={{ fontSize:13, color:C.text3, margin:"4px 0 0" }}>
+              Calcule o impacto ambiental do transporte público em tempo real
+            </p>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:24 }}>
+            <GlowCard>
+              <div style={{ fontSize:14, fontWeight:600, color:C.text, marginBottom:20 }}>
+                ⚙️ Parâmetros da Simulação
+              </div>
+              {[
+                {label:"Passageiros por dia", val:passageiros, min:1000, max:1000000, step:1000, set:setPassageiros, fmt:v=>v.toLocaleString("pt-BR")},
+                {label:"Distância média (km)", val:distancia, min:1, max:100, step:1, set:setDistancia, fmt:v=>`${v} km`},
+                {label:"Período (meses)", val:periodo, min:1, max:60, step:1, set:setPeriodo, fmt:v=>`${v} meses`},
+              ].map((s,i)=>(
+                <div key={i} style={{ marginBottom:20 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+                    <label style={{fontSize:12,color:C.text2}}>{s.label}</label>
+                    <span style={{fontSize:13,fontWeight:700,color:C.green5}}>{s.fmt(s.val)}</span>
+                  </div>
+                  <input type="range" min={s.min} max={s.max} step={s.step}
+                    value={s.val} onChange={e=>s.set(Number(e.target.value))}
+                    style={{width:"100%"}} />
+                </div>
+              ))}
+              <div style={{ padding:12, background:C.bg3, borderRadius:10,
+                border:`1px solid ${C.border}`, fontSize:11, color:C.text3, lineHeight:1.8 }}>
+                📐 CO₂ = passageiros × km × período × fator_emissão<br/>
+                Carros retirados = passageiros ÷ 1,3 (ocupação média)
+              </div>
+            </GlowCard>
+            <GlowCard>
+              <div style={{ fontSize:14, fontWeight:600, color:C.text, marginBottom:16 }}>
+                📊 Comparativo de Emissões
+              </div>
+              {[
+                {label:"🚗 Automóveis", value:co2Carros/1000, color:C.red, pct:100},
+                {label:"🚊 Metrô/CPTM", value:co2Metro/1000, color:C.green5, pct:(co2Metro/co2Carros)*100},
+              ].map((b,i)=>(
+                <div key={i} style={{ marginBottom:14 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
+                    <span style={{fontSize:12,color:C.text2}}>{b.label}</span>
+                    <span style={{fontSize:12,fontWeight:700,color:b.color}}>{b.value.toFixed(0)} ton CO₂</span>
+                  </div>
+                  <div style={{ height:12, background:C.bg4, borderRadius:10, overflow:"hidden" }}>
+                    <div style={{ height:"100%", width:`${b.pct}%`, background:b.color,
+                      borderRadius:10, minWidth:"2%", transition:"width 0.5s ease" }} />
+                  </div>
+                </div>
+              ))}
+              <div style={{ padding:16, background:`${C.green5}11`, borderRadius:12,
+                border:`1px solid ${C.green5}33`, textAlign:"center", marginTop:16 }}>
+                <div style={{fontSize:11,color:C.text3,marginBottom:4}}>IMPACTO TOTAL DO PERÍODO</div>
+                <div style={{fontSize:28,fontWeight:800,color:C.green5}}>{(co2Eco/1000).toFixed(0)} ton</div>
+                <div style={{fontSize:12,color:C.green6}}>de CO₂ não emitidas ✓</div>
+              </div>
+            </GlowCard>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))", gap:12 }}>
+            {results.map((r,i)=>(
+              <GlowCard key={i} style={{textAlign:"center"}}>
+                <div style={{fontSize:28,marginBottom:8}}>{r.icon}</div>
+                <div style={{fontSize:18,fontWeight:800,color:r.color,fontFamily:"monospace"}}>{r.value}</div>
+                <div style={{fontSize:11,color:C.text,fontWeight:600,margin:"6px 0 4px",textTransform:"uppercase",letterSpacing:0.5}}>{r.label}</div>
+                <div style={{fontSize:10,color:C.text3}}>{r.desc}</div>
+              </GlowCard>
+            ))}
+          </div>
+        </div>
+      );
+    };
+ 
+    // ── RELATÓRIO ──────────────────────────────────────────────────────────────
+    const RelatorioTab = () => {
+      const [gerado, setGerado] = useState(false);
+      const [gerando, setGerando] = useState(false);
+      const handleGerar = () => {
+        setGerando(true);
+        setTimeout(()=>{ setGerando(false); setGerado(true); }, 2200);
+      };
+      return (
+        <div>
+          <div style={{ marginBottom:24 }}>
+            <h2 style={{ fontSize:22, fontWeight:700, color:C.text, margin:0 }}>Relatório Ambiental</h2>
+            <p style={{ fontSize:13, color:C.text3, margin:"4px 0 0" }}>Geração automática de relatório corporativo COP30</p>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:24 }}>
+            <GlowCard>
+              <div style={{ fontSize:14, fontWeight:600, color:C.text, marginBottom:16 }}>📋 Configurar Relatório</div>
+              {[
+                {label:"Período", value:"Janeiro — Agosto 2025"},
+                {label:"Empresa", value:"CPTM/Metrô São Paulo"},
+                {label:"Tipo", value:"Relatório de Sustentabilidade COP30"},
+                {label:"Formato", value:"PDF Corporativo A4"},
+                {label:"Idioma", value:"Português (BR)"},
+              ].map((f,i)=>(
+                <div key={i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center",
+                  padding:"10px 0", borderBottom:i<4?`1px solid ${C.border}`:"none" }}>
+                  <span style={{fontSize:12,color:C.text3}}>{f.label}</span>
+                  <span style={{fontSize:12,color:C.text,fontWeight:600}}>{f.value}</span>
+                </div>
+              ))}
+              <button onClick={handleGerar} disabled={gerando} style={{
+                width:"100%", padding:"12px", borderRadius:10, marginTop:16,
+                background:`linear-gradient(135deg,${C.green3},${C.green4})`,
+                border:"none", color:"#fff", fontSize:13, fontWeight:600, cursor:"pointer" }}>
+                {gerando?"⟳ Gerando PDF...":"📄 Gerar Relatório"}
+              </button>
+            </GlowCard>
+            <GlowCard>
+              <div style={{ fontSize:14, fontWeight:600, color:C.text, marginBottom:16 }}>📦 Conteúdo</div>
+              {["✅ Sumário Executivo com KPIs","✅ Dashboard de Indicadores",
+                "✅ Gráficos de Evolução Mensal","✅ Lista de Melhorias Implementadas",
+                "✅ Mapa de Estações Sustentáveis","✅ Simulação de Impacto",
+                "✅ Comparativo Ano Anterior","✅ Metas e Progresso COP30",
+                "✅ Certificações e Selos Verdes",
+              ].map((item,i)=>(
+                <div key={i} style={{ fontSize:12, color:C.text2, padding:"5px 0",
+                  borderBottom:i<8?`1px solid ${C.border}11`:"none" }}>{item}</div>
+              ))}
+            </GlowCard>
+          </div>
+          {gerado && (
+            <GlowCard style={{ borderColor:C.green5+"44" }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24 }}>
+                <div>
+                  <div style={{fontSize:14,fontWeight:600,color:C.green5}}>✅ Relatório Gerado com Sucesso</div>
+                  <div style={{fontSize:11,color:C.text3,marginTop:2}}>ecotrack_cop30_agosto2025.pdf · 2.4 MB</div>
+                </div>
+                <button style={{ padding:"8px 16px", borderRadius:8, background:`${C.green5}22`,
+                  border:`1px solid ${C.green5}44`, color:C.green5, fontSize:12, cursor:"pointer" }}>
+                  ⬇ Baixar PDF
+                </button>
+              </div>
+              <div style={{ background:"#fff", borderRadius:12, padding:32, color:"#1a1a1a",
+                boxShadow:"0 4px 24px rgba(0,0,0,0.3)", maxWidth:600, margin:"0 auto" }}>
+                <div style={{ display:"flex", alignItems:"center", gap:12,
+                  borderBottom:"3px solid #16a34a", paddingBottom:16, marginBottom:20 }}>
+                  <div style={{fontSize:32}}>🌿</div>
+                  <div>
+                    <div style={{fontSize:18,fontWeight:800,color:"#0d4a2e"}}>EcoTrack COP30</div>
+                    <div style={{fontSize:10,color:"#666",letterSpacing:2}}>CPTM/METRÔ SÃO PAULO — RELATÓRIO AMBIENTAL</div>
+                  </div>
+                  <div style={{marginLeft:"auto",textAlign:"right"}}>
+                    <div style={{fontSize:10,color:"#999"}}>Agosto 2025</div>
+                    <div style={{fontSize:10,color:"#999"}}>Versão 3.1</div>
+                  </div>
+                </div>
+                <div style={{fontSize:14,fontWeight:700,color:"#0d4a2e",marginBottom:12}}>SUMÁRIO EXECUTIVO</div>
+                <p style={{fontSize:11,lineHeight:1.7,color:"#444",marginBottom:16}}>
+                  O programa EcoTrack COP30 da CPTM/Metrô São Paulo demonstra avanços
+                  significativos na redução de impactos ambientais. Durante o período analisado,
+                  o sistema evitou a emissão de <strong style={{color:"#15803d"}}>847 toneladas de CO₂</strong>,
+                  equivalente ao plantio de <strong style={{color:"#15803d"}}>38.520 árvores</strong>.
+                </p>
+                <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+                  {[{v:"847t",l:"CO₂ Evitado"},{v:"4,28M",l:"Passageiros/mês"},{v:"73,4%",l:"Redução poluição"}].map((k,i)=>(
+                    <div key={i} style={{ background:"#f0fdf4", border:"1px solid #bbf7d0",
+                      borderRadius:8, padding:"10px", textAlign:"center" }}>
+                      <div style={{fontSize:20,fontWeight:800,color:"#15803d"}}>{k.v}</div>
+                      <div style={{fontSize:9,color:"#666",textTransform:"uppercase",letterSpacing:0.5}}>{k.l}</div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{fontSize:9,color:"#999",borderTop:"1px solid #eee",paddingTop:12,marginTop:16,textAlign:"center"}}>
+                  EcoTrack COP30 · CPTM/Metrô São Paulo · Documento confidencial
+                </div>
+              </div>
+            </GlowCard>
+          )}
+        </div>
+      );
+    };
+ 
+    // ── IA AMBIENTAL ───────────────────────────────────────────────────────────
+    const IATab = () => {
+      const [messages, setMessages] = useState([{
+        role:"assistant",
+        content:"Olá! Sou a IA Ambiental do EcoTrack COP30. Posso analisar dados de sustentabilidade, sugerir melhorias para as estações, calcular impactos ambientais e ajudá-lo a preparar dados para a COP30. Como posso ajudar?",
+      }]);
+      const [input, setInput] = useState("");
+      const [loading, setLoading] = useState(false);
+      const bottomRef = useRef(null);
+      useEffect(()=>{ bottomRef.current?.scrollIntoView({behavior:"smooth"}); },[messages]);
+ 
+      const quickPrompts = [
+        "Quais estações têm maior impacto ambiental?",
+        "Como reduzir mais CO₂ no sistema?",
+        "Sugira melhorias para a COP30",
+        "Analise os dados de sustentabilidade",
+      ];
+ 
+      const systemPrompt = `Você é a IA Ambiental do EcoTrack COP30, sistema de sustentabilidade da CPTM/Metrô São Paulo.
+ 
+Contexto do sistema:
+- CO₂ reduzido: 847.230 kg | Energia economizada: 12.450 MWh
+- Passageiros/mês: 4.280.000 | Árvores equivalentes: 38.520
+- Redução poluição: 73,4% | Painéis solares: 2.847 m²
+- Água reaproveitada: 680.000 L/mês | Estações sustentáveis: 38 de 78
+- Melhorias: painéis solares na Luz, captação de água no Brás, LED na L3, reciclagem em 12 estações
+ 
+Responda em português, de forma técnica mas acessível, focando em sustentabilidade e COP30. Seja conciso.`;
+ 
+      const sendMessage = async (text) => {
+        const userMsg = text||input.trim();
+        if(!userMsg) return;
+        setInput("");
+        const newMessages = [...messages,{role:"user",content:userMsg}];
+        setMessages(newMessages);
+        setLoading(true);
+        try {
+          const response = await fetch("https://api.anthropic.com/v1/messages",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+              model:"claude-sonnet-4-20250514",
+              max_tokens:1000,
+              system:systemPrompt,
+              messages:newMessages.map(m=>({role:m.role,content:m.content})),
+            }),
+          });
+          const data = await response.json();
+          const reply = data.content?.map(c=>c.text||"").join("")||"Erro ao processar.";
+          setMessages(prev=>[...prev,{role:"assistant",content:reply}]);
+        } catch(e) {
+          setMessages(prev=>[...prev,{role:"assistant",content:"⚠️ Erro de conexão com a IA. Verifique sua conexão."}]);
+        } finally { setLoading(false); }
+      };
+ 
+      return (
+        <div style={{ display:"flex", flexDirection:"column", height:"calc(100vh - 160px)" }}>
+          <div style={{ marginBottom:20 }}>
+            <h2 style={{ fontSize:22, fontWeight:700, color:C.text, margin:0 }}>IA Ambiental</h2>
+            <p style={{ fontSize:13, color:C.text3, margin:"4px 0 0" }}>
+              Assistente inteligente para análise ambiental e sustentabilidade
+            </p>
+          </div>
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>
+            {quickPrompts.map((p,i)=>(
+              <button key={i} onClick={()=>sendMessage(p)} style={{
+                padding:"7px 14px", borderRadius:20, fontSize:12, cursor:"pointer",
+                background:`${C.green5}11`, border:`1px solid ${C.green5}33`, color:C.green6 }}>{p}</button>
+            ))}
+          </div>
+          <div style={{ flex:1, overflow:"auto", background:C.bg2, border:`1px solid ${C.border}`,
+            borderRadius:16, padding:20, marginBottom:16, display:"flex", flexDirection:"column", gap:16 }}>
+            {messages.map((m,i)=>(
+              <div key={i} style={{ display:"flex", gap:12,
+                flexDirection:m.role==="user"?"row-reverse":"row", alignItems:"flex-start" }}>
+                <div style={{ width:32, height:32, borderRadius:"50%", flexShrink:0,
+                  background:m.role==="user"?`${C.blue2}44`:`${C.green3}44`,
+                  border:`1px solid ${m.role==="user"?C.blue3:C.green5}44`,
+                  display:"flex", alignItems:"center", justifyContent:"center", fontSize:14 }}>
+                  {m.role==="user"?"👤":"🌿"}
+                </div>
+                <div style={{ maxWidth:"75%", padding:"12px 16px", borderRadius:14,
+                  background:m.role==="user"?`${C.blue2}22`:C.card,
+                  border:`1px solid ${m.role==="user"?C.blue3+"33":C.border}`,
+                  fontSize:13, color:C.text, lineHeight:1.7,
+                  borderTopRightRadius:m.role==="user"?4:14,
+                  borderTopLeftRadius:m.role==="assistant"?4:14 }}>
+                  {m.content}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div style={{ display:"flex", gap:12, alignItems:"flex-start" }}>
+                <div style={{ width:32, height:32, borderRadius:"50%",
+                  background:`${C.green3}44`, border:`1px solid ${C.green5}44`,
+                  display:"flex", alignItems:"center", justifyContent:"center", fontSize:14 }}>🌿</div>
+                <div style={{ padding:"12px 16px", background:C.card,
+                  border:`1px solid ${C.border}`, borderRadius:"4px 14px 14px 14px" }}>
+                  <div style={{display:"flex",gap:4}}>
+                    {[0,1,2].map(j=>(
+                      <div key={j} style={{ width:8, height:8, borderRadius:"50%", background:C.green5,
+                        animation:"bounce 1s ease-in-out infinite", animationDelay:`${j*0.2}s` }} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+          <div style={{ display:"flex", gap:10 }}>
+            <input value={input} onChange={e=>setInput(e.target.value)}
+              onKeyDown={e=>e.key==="Enter"&&!e.shiftKey&&sendMessage()}
+              placeholder="Pergunte sobre sustentabilidade, emissões, melhorias..."
+              style={{ flex:1, padding:"12px 16px", borderRadius:12,
+                background:C.card, border:`1px solid ${C.border2}`,
+                color:C.text, fontSize:13, outline:"none" }} />
+            <button onClick={()=>sendMessage()} disabled={loading||!input.trim()} style={{
+              padding:"12px 20px", borderRadius:12,
+              background:`linear-gradient(135deg,${C.green3},${C.green4})`,
+              border:"none", color:"#fff", fontSize:13, fontWeight:600,
+              cursor:input.trim()&&!loading?"pointer":"not-allowed",
+              opacity:input.trim()&&!loading?1:0.5 }}>➤</button>
+          </div>
+        </div>
+      );
+    };
+ 
+    // ── APP PRINCIPAL ──────────────────────────────────────────────────────────
+    const App = () => {
+      const [loggedIn, setLoggedIn] = useState(false);
+      const [user, setUser] = useState("");
+      const [activeTab, setActiveTab] = useState("dashboard");
+ 
+      const handleLogin = u => { setUser(u); setLoggedIn(true); };
+      const handleLogout = () => { setLoggedIn(false); setUser(""); setActiveTab("dashboard"); };
+ 
+      if(!loggedIn) return <LoginScreen onLogin={handleLogin} />;
+ 
+      const tabs = {
+        dashboard: <DashboardTab />,
+        melhorias: <MelhoriasTab />,
+        mapa: <MapaTab />,
+        simulador: <SimuladorTab />,
+        relatorio: <RelatorioTab />,
+        ia: <IATab />,
+      };
+ 
+      return (
+        <div style={{ display:"flex", minHeight:"100vh", background:C.bg }}>
+          <Sidebar active={activeTab} setActive={setActiveTab} user={user} onLogout={handleLogout} />
+          <main style={{ flex:1, padding:28, overflow:"auto" }}>
+            <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:20,
+              fontSize:11, color:C.text3, textTransform:"uppercase", letterSpacing:1 }}>
+              <span style={{color:C.green5}}>EcoTrack</span>
+              <span>›</span><span>COP30</span><span>›</span>
+              <span style={{color:C.text}}>{activeTab.charAt(0).toUpperCase()+activeTab.slice(1)}</span>
+            </div>
+            {tabs[activeTab]}
+          </main>
+        </div>
+      );
+    };
+ 
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
